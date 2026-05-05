@@ -1,0 +1,1466 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Claude Code: Architecture 101</title>
+  <style>
+    :root {
+      --dark: #0f172a;
+      --dark-2: #1e293b;
+      --accent: #6366f1;
+      --accent-hover: #4f46e5;
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --border: #e2e8f0;
+      --text: #1e293b;
+      --text-muted: #64748b;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+    }
+
+    /* ── NAV ── */
+    nav {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: var(--dark);
+      padding: 0 2rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 58px;
+      box-shadow: 0 1px 0 rgba(255,255,255,0.06);
+    }
+    .nav-logo {
+      color: white;
+      font-weight: 800;
+      font-size: 0.9375rem;
+      letter-spacing: -0.02em;
+      text-decoration: none;
+    }
+    .nav-logo span { color: var(--accent); }
+    .nav-links {
+      display: flex;
+      gap: 1.75rem;
+      list-style: none;
+    }
+    .nav-links a {
+      color: #94a3b8;
+      text-decoration: none;
+      font-size: 0.8125rem;
+      font-weight: 500;
+      transition: color 0.15s;
+    }
+    .nav-links a:hover { color: white; }
+
+    /* ── HERO ── */
+    #hero {
+      background: linear-gradient(140deg, #0f172a 0%, #1e1b4b 60%, #0f172a 100%);
+      color: white;
+      padding: 7rem 2rem 6rem;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+    }
+    #hero::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(ellipse at 50% 0%, rgba(99,102,241,0.2) 0%, transparent 70%);
+    }
+    .hero-inner { position: relative; z-index: 1; }
+    .hero-eyebrow {
+      display: inline-block;
+      font-size: 0.6875rem;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: #a5b4fc;
+      background: rgba(99,102,241,0.15);
+      border: 1px solid rgba(99,102,241,0.3);
+      padding: 0.3rem 0.875rem;
+      border-radius: 100px;
+      margin-bottom: 1.5rem;
+    }
+    #hero h1 {
+      font-size: clamp(2.75rem, 7vw, 4.5rem);
+      font-weight: 900;
+      letter-spacing: -0.04em;
+      line-height: 1.05;
+      margin-bottom: 1.5rem;
+    }
+    #hero p {
+      font-size: 1.1875rem;
+      color: #94a3b8;
+      max-width: 560px;
+      margin: 0 auto 2.5rem;
+      line-height: 1.7;
+    }
+    .hero-ctas {
+      display: flex;
+      gap: 0.875rem;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    /* ── BUTTONS ── */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.75rem 1.5rem;
+      border-radius: 8px;
+      font-size: 0.9375rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.18s;
+      text-decoration: none;
+      border: none;
+      font-family: inherit;
+    }
+    .btn-primary { background: var(--accent); color: white; }
+    .btn-primary:hover { background: var(--accent-hover); transform: translateY(-1px); box-shadow: 0 4px 12px rgba(99,102,241,0.4); }
+    .btn-ghost { background: rgba(255,255,255,0.07); color: white; border: 1px solid rgba(255,255,255,0.15); }
+    .btn-ghost:hover { background: rgba(255,255,255,0.12); }
+
+    /* ── SECTION BASE ── */
+    section { padding: 5.5rem 2rem; }
+    .container { max-width: 1100px; margin: 0 auto; }
+    .section-label {
+      font-size: 0.6875rem;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 0.75rem;
+    }
+    .section-title {
+      font-size: clamp(1.75rem, 4vw, 2.625rem);
+      font-weight: 800;
+      letter-spacing: -0.025em;
+      line-height: 1.15;
+      margin-bottom: 1rem;
+    }
+    .section-desc {
+      font-size: 1.0625rem;
+      color: var(--text-muted);
+      max-width: 600px;
+      line-height: 1.7;
+      margin-bottom: 3.5rem;
+    }
+
+    /* ── WHAT IS CLAUDE CODE ── */
+    #what { background: white; }
+    .what-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 3.5rem;
+      align-items: start;
+    }
+    .what-text p {
+      color: var(--text-muted);
+      font-size: 1.0625rem;
+      line-height: 1.75;
+      margin-bottom: 1.25rem;
+    }
+    .analogy-box {
+      background: #ede9fe;
+      border-left: 3px solid var(--accent);
+      padding: 1.125rem 1.25rem;
+      border-radius: 0 8px 8px 0;
+      font-style: italic;
+      color: #4c1d95;
+      font-size: 1rem;
+      line-height: 1.6;
+    }
+    .comparison-card {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+    .comparison-head {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+    }
+    .comparison-head div {
+      padding: 0.75rem 1.125rem;
+      font-weight: 700;
+      font-size: 0.8125rem;
+      text-align: center;
+      letter-spacing: 0.02em;
+    }
+    .ch-gpt { background: #f1f5f9; color: var(--text-muted); }
+    .ch-claude { background: var(--accent); color: white; }
+    .comparison-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      border-top: 1px solid var(--border);
+    }
+    .comparison-row div {
+      padding: 0.875rem 1.125rem;
+      font-size: 0.875rem;
+      line-height: 1.5;
+    }
+    .comparison-row div:first-child {
+      border-right: 1px solid var(--border);
+      color: var(--text-muted);
+    }
+
+    /* ── USE CASES ── */
+    #use-cases { background: var(--bg); }
+    .cat-tabs {
+      display: flex;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+      margin-bottom: 2rem;
+    }
+    .cat-tab {
+      padding: 0.45rem 1rem;
+      border-radius: 100px;
+      font-size: 0.8125rem;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: white;
+      color: var(--text-muted);
+      transition: all 0.15s;
+      font-family: inherit;
+    }
+    .cat-tab.active {
+      background: var(--dark);
+      color: white;
+      border-color: var(--dark);
+    }
+    .cat-tab:hover:not(.active) { border-color: #94a3b8; color: var(--text); }
+
+    .cards-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(330px, 1fr));
+      gap: 1.25rem;
+    }
+    .uc-card {
+      background: white;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      transition: box-shadow 0.2s, transform 0.2s;
+      display: none;
+    }
+    .uc-card.visible { display: block; }
+    .uc-card:hover { box-shadow: 0 6px 24px rgba(0,0,0,0.07); transform: translateY(-2px); }
+    .card-top { padding: 1.125rem 1.125rem 0.75rem; }
+    .badge {
+      display: inline-block;
+      padding: 0.2rem 0.6rem;
+      border-radius: 100px;
+      font-size: 0.625rem;
+      font-weight: 800;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+      margin-bottom: 0.5rem;
+    }
+    .b-docs { background: #dbeafe; color: #1d4ed8; }
+    .b-design { background: #fce7f3; color: #be185d; }
+    .b-compliance { background: #dcfce7; color: #15803d; }
+    .b-business { background: #fef3c7; color: #92400e; }
+    .b-api { background: #ede9fe; color: #6d28d9; }
+    .card-title { font-size: 0.9375rem; font-weight: 700; margin-bottom: 0.2rem; }
+    .card-desc { font-size: 0.8125rem; color: var(--text-muted); line-height: 1.5; }
+
+    .fake-chat {
+      margin: 0.5rem 1.125rem 1.125rem;
+      background: #f8fafc;
+      border-radius: 10px;
+      padding: 0.875rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.625rem;
+      font-size: 0.8rem;
+    }
+    .fc-row { display: flex; flex-direction: column; gap: 0.2rem; }
+    .fc-who {
+      font-size: 0.625rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: var(--text-muted);
+      padding: 0 0.25rem;
+    }
+    .fc-who.right { text-align: right; }
+    .fc-bubble {
+      padding: 0.5rem 0.75rem;
+      border-radius: 10px;
+      line-height: 1.55;
+    }
+    .fc-user {
+      background: var(--accent);
+      color: white;
+      border-radius: 10px 10px 2px 10px;
+      align-self: flex-end;
+      max-width: 88%;
+    }
+    .fc-claude {
+      background: white;
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 10px 10px 10px 2px;
+      align-self: flex-start;
+      max-width: 88%;
+    }
+    .fc-ellipsis {
+      font-size: 0.6875rem;
+      color: var(--text-muted);
+      text-align: center;
+      padding-top: 0.125rem;
+    }
+
+    /* ── TRY IT ── */
+    #try-it {
+      background: linear-gradient(135deg, #1e1b4b 0%, #0f172a 100%);
+      color: white;
+      text-align: center;
+    }
+    #try-it .section-title { color: white; }
+    #try-it .section-desc { color: #94a3b8; margin-left: auto; margin-right: auto; }
+    .try-row {
+      max-width: 680px;
+      margin: 0 auto;
+      display: flex;
+      gap: 0.75rem;
+    }
+    .try-input {
+      flex: 1;
+      padding: 0.875rem 1.25rem;
+      border-radius: 10px;
+      border: 1px solid rgba(255,255,255,0.15);
+      background: rgba(255,255,255,0.07);
+      color: white;
+      font-size: 0.9375rem;
+      font-family: inherit;
+      outline: none;
+      transition: border-color 0.18s;
+    }
+    .try-input::placeholder { color: #64748b; }
+    .try-input:focus { border-color: var(--accent); background: rgba(255,255,255,0.1); }
+
+    /* ── CHAT ── */
+    #chat { background: #f1f5f9; }
+    .chat-wrapper { max-width: 780px; margin: 0 auto; }
+    .api-row {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      margin-bottom: 1.25rem;
+      background: white;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.875rem 1.125rem;
+    }
+    .api-row label {
+      font-size: 0.8125rem;
+      font-weight: 600;
+      color: var(--text);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .api-key-input {
+      flex: 1;
+      border: none;
+      font-family: 'SF Mono', 'Fira Code', monospace;
+      font-size: 0.875rem;
+      color: var(--text);
+      background: transparent;
+      outline: none;
+    }
+    .api-save-btn {
+      padding: 0.4rem 0.875rem;
+      background: var(--accent);
+      color: white;
+      border: none;
+      border-radius: 6px;
+      font-size: 0.8125rem;
+      font-weight: 600;
+      cursor: pointer;
+      font-family: inherit;
+      transition: background 0.15s;
+      flex-shrink: 0;
+    }
+    .api-save-btn:hover { background: var(--accent-hover); }
+    .api-status {
+      font-size: 0.75rem;
+      font-weight: 600;
+      padding: 0.3rem 0.75rem;
+      border-radius: 100px;
+      flex-shrink: 0;
+    }
+    .api-status.set { background: #dcfce7; color: #15803d; }
+    .api-status.unset { background: #fee2e2; color: #b91c1c; }
+
+    .chat-box {
+      background: white;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+    .chat-messages {
+      height: 440px;
+      overflow-y: auto;
+      padding: 1.5rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1.125rem;
+      scroll-behavior: smooth;
+    }
+    .chat-empty {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-muted);
+      text-align: center;
+      gap: 0.625rem;
+      user-select: none;
+    }
+    .chat-empty-icon { font-size: 2.5rem; }
+    .chat-empty-title { font-weight: 700; font-size: 1rem; color: var(--text); }
+    .chat-empty-sub { font-size: 0.875rem; max-width: 340px; line-height: 1.6; }
+
+    .msg { display: flex; flex-direction: column; gap: 0.25rem; max-width: 82%; }
+    .msg-user { align-self: flex-end; }
+    .msg-assistant { align-self: flex-start; }
+    .msg-role {
+      font-size: 0.625rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: var(--text-muted);
+      padding: 0 0.25rem;
+    }
+    .msg-user .msg-role { text-align: right; }
+    .msg-bubble {
+      padding: 0.75rem 1rem;
+      border-radius: 12px;
+      font-size: 0.9125rem;
+      line-height: 1.65;
+    }
+    .msg-user .msg-bubble {
+      background: var(--accent);
+      color: white;
+      border-radius: 12px 12px 3px 12px;
+    }
+    .msg-assistant .msg-bubble {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 12px 12px 12px 3px;
+    }
+    .msg-assistant .msg-bubble strong { color: var(--dark); }
+    .msg-assistant .msg-bubble ul { padding-left: 1.25rem; margin: 0.4rem 0; }
+    .msg-assistant .msg-bubble li { margin-bottom: 0.2rem; }
+    .msg-assistant .msg-bubble p + p { margin-top: 0.5rem; }
+
+    .typing-bubble {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 12px 12px 12px 3px;
+      padding: 0.75rem 1rem;
+      align-self: flex-start;
+    }
+    .typing-dots { display: flex; gap: 5px; align-items: center; }
+    .typing-dot {
+      width: 7px;
+      height: 7px;
+      background: var(--text-muted);
+      border-radius: 50%;
+      animation: td-bounce 1.2s ease-in-out infinite;
+    }
+    .typing-dot:nth-child(2) { animation-delay: 0.2s; }
+    .typing-dot:nth-child(3) { animation-delay: 0.4s; }
+    @keyframes td-bounce {
+      0%, 60%, 100% { transform: translateY(0); opacity: 0.5; }
+      30% { transform: translateY(-5px); opacity: 1; }
+    }
+
+    .chat-footer {
+      border-top: 1px solid var(--border);
+      background: #fafafa;
+    }
+    .chat-input-row {
+      display: flex;
+      gap: 0.75rem;
+      padding: 0.875rem;
+    }
+    .chat-textarea {
+      flex: 1;
+      padding: 0.7rem 1rem;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.9125rem;
+      font-family: inherit;
+      outline: none;
+      resize: none;
+      line-height: 1.5;
+      max-height: 120px;
+      overflow-y: auto;
+      transition: border-color 0.15s;
+    }
+    .chat-textarea:focus { border-color: var(--accent); }
+    .btn-send {
+      padding: 0.7rem 1.25rem;
+      background: var(--accent);
+      color: white;
+      border: none;
+      border-radius: 8px;
+      font-size: 0.875rem;
+      font-weight: 600;
+      cursor: pointer;
+      font-family: inherit;
+      transition: background 0.15s;
+      align-self: flex-end;
+      white-space: nowrap;
+    }
+    .btn-send:hover:not(:disabled) { background: var(--accent-hover); }
+    .btn-send:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .chips-row {
+      display: flex;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+      padding: 0 0.875rem 0.875rem;
+    }
+    .chip {
+      padding: 0.375rem 0.875rem;
+      background: white;
+      border: 1px solid var(--border);
+      border-radius: 100px;
+      font-size: 0.8rem;
+      cursor: pointer;
+      transition: all 0.15s;
+      color: var(--text);
+      font-family: inherit;
+    }
+    .chip:hover { border-color: var(--accent); color: var(--accent); background: #f5f3ff; }
+
+    /* ── TEMPLATES ── */
+    #templates { background: white; }
+    .templates-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(480px, 1fr));
+      gap: 1.125rem;
+    }
+    .tpl-card {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      background: var(--bg);
+    }
+    .tpl-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0.75rem 1rem;
+      background: white;
+      border-bottom: 1px solid var(--border);
+    }
+    .tpl-title { font-size: 0.875rem; font-weight: 700; }
+    .btn-copy {
+      padding: 0.3rem 0.75rem;
+      background: var(--accent);
+      color: white;
+      border: none;
+      border-radius: 6px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      cursor: pointer;
+      font-family: inherit;
+      transition: background 0.15s;
+    }
+    .btn-copy:hover { background: var(--accent-hover); }
+    .btn-copy.copied { background: #059669; }
+    .tpl-body {
+      padding: 1rem;
+      font-family: 'SF Mono', 'Fira Code', 'Consolas', monospace;
+      font-size: 0.8rem;
+      line-height: 1.65;
+      color: var(--text);
+      white-space: pre-wrap;
+    }
+
+    /* ── FOOTER ── */
+    footer {
+      background: var(--dark);
+      color: #64748b;
+      text-align: center;
+      padding: 2rem;
+      font-size: 0.875rem;
+    }
+    footer strong { color: #94a3b8; }
+
+    /* ── RESPONSIVE ── */
+    @media (max-width: 768px) {
+      .nav-links { display: none; }
+      .what-grid { grid-template-columns: 1fr; gap: 2rem; }
+      .cards-grid { grid-template-columns: 1fr; }
+      .templates-grid { grid-template-columns: 1fr; }
+      .try-row { flex-direction: column; }
+      section { padding: 4rem 1.25rem; }
+      .api-row { flex-wrap: wrap; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ══ NAV ══ -->
+<nav>
+  <a class="nav-logo" href="#hero">Claude <span>Code</span> · Architecture 101</a>
+  <ul class="nav-links">
+    <li><a href="#what">What is it?</a></li>
+    <li><a href="#use-cases">Use Cases</a></li>
+    <li><a href="#try-it">Try It</a></li>
+    <li><a href="#chat">Chat</a></li>
+    <li><a href="#templates">Templates</a></li>
+  </ul>
+</nav>
+
+<!-- ══ HERO ══ -->
+<section id="hero">
+  <div class="hero-inner">
+    <div class="hero-eyebrow">For Architects · Practical AI</div>
+    <h1>Claude Code<br>Architecture 101</h1>
+    <p>A hands-on manual for architects who want to use AI as a real project collaborator — not just a search engine.</p>
+    <div class="hero-ctas">
+      <a href="#use-cases" class="btn btn-primary">Explore Use Cases ↓</a>
+      <a href="#chat" class="btn btn-ghost">Open the Chat →</a>
+    </div>
+  </div>
+</section>
+
+<!-- ══ WHAT IS CLAUDE CODE ══ -->
+<section id="what">
+  <div class="container">
+    <div class="what-grid">
+      <div class="what-text">
+        <div class="section-label">The Basics</div>
+        <h2 class="section-title">What is Claude Code?</h2>
+        <p>Claude Code is an AI assistant made by Anthropic — the same company behind Claude, the AI. But unlike a browser-based chatbot, Claude Code runs from your computer and can read your actual files, hold your entire project brief in context at once, and work through multi-step tasks from start to finish.</p>
+        <p>You talk to it in plain English. No coding required. Think of it as a highly capable collaborator who never gets tired, never loses track of your documents, and can produce a polished first draft of anything in seconds.</p>
+        <div class="analogy-box">
+          "ChatGPT is like calling a smart friend on the phone. Claude Code is like having that friend sitting at your desk — reading your drawings, your brief, and your emails — all at the same time."
+        </div>
+      </div>
+      <div class="comparison-card">
+        <div class="comparison-head">
+          <div class="ch-gpt">ChatGPT</div>
+          <div class="ch-claude">Claude Code</div>
+        </div>
+        <div class="comparison-row">
+          <div>Lives in a browser tab</div>
+          <div>Runs on your computer, inside your project</div>
+        </div>
+        <div class="comparison-row">
+          <div>You paste content in manually</div>
+          <div>Can read your actual files directly</div>
+        </div>
+        <div class="comparison-row">
+          <div>Forgets context each new chat</div>
+          <div>Holds your whole project in memory</div>
+        </div>
+        <div class="comparison-row">
+          <div>General purpose</div>
+          <div>Tuned for deep, multi-step work</div>
+        </div>
+        <div class="comparison-row">
+          <div>Good for quick answers</div>
+          <div>Good for full documents, analysis, iteration</div>
+        </div>
+        <div class="comparison-row">
+          <div>Can't connect to live data</div>
+          <div>Can use APIs for live weather, maps, pricing</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══ USE CASES ══ -->
+<section id="use-cases">
+  <div class="container">
+    <div class="section-label">How Architects Use It</div>
+    <h2 class="section-title">Real Use Cases</h2>
+    <p class="section-desc">Every example below is architecture-specific. Click a category to filter, or see all.</p>
+
+    <div class="cat-tabs">
+      <button class="cat-tab active" onclick="filterCats('all')">All</button>
+      <button class="cat-tab" onclick="filterCats('docs')">📄 Documentation</button>
+      <button class="cat-tab" onclick="filterCats('design')">🏛 Design Thinking</button>
+      <button class="cat-tab" onclick="filterCats('compliance')">📋 Compliance</button>
+      <button class="cat-tab" onclick="filterCats('business')">💼 Business</button>
+      <button class="cat-tab" onclick="filterCats('api')">🔌 APIs</button>
+    </div>
+
+    <div class="cards-grid">
+
+      <!-- DOCS -->
+      <div class="uc-card visible" data-cat="docs">
+        <div class="card-top">
+          <div class="badge b-docs">Documentation</div>
+          <div class="card-title">Project Brief from Notes</div>
+          <div class="card-desc">Turn rough client notes into a structured, professional project brief.</div>
+        </div>
+        <div class="fake-chat">
+          <div class="fc-row">
+            <div class="fc-who right">You</div>
+            <div class="fc-bubble fc-user">Client wants a mixed-use building, Cape Town CBD, 8 floors, retail ground floor, apartments above. Contemporary but references industrial heritage. Write me a project brief.</div>
+          </div>
+          <div class="fc-row">
+            <div class="fc-who">Claude</div>
+            <div class="fc-bubble fc-claude"><strong>PROJECT BRIEF — CBD Mixed-Use Development</strong><br><br>Location: Cape Town CBD | GFA: ±6,800m² | Floors: 8<br><br>Programme: Ground floor retail/commercial (±850m²), Floors 2–8: residential (±48 units). Design intent draws on the city's industrial heritage through exposed structure, weathered steel detailing, and a robust material palette...</div>
+          </div>
+          <div class="fc-ellipsis">· · · continues with programme, budget, timeline, consultants ·  · ·</div>
+        </div>
+      </div>
+
+      <div class="uc-card visible" data-cat="docs">
+        <div class="card-top">
+          <div class="badge b-docs">Documentation</div>
+          <div class="card-title">Design Narrative</div>
+          <div class="card-desc">Articulate your design concept clearly for a planning submission.</div>
+        </div>
+        <div class="fake-chat">
+          <div class="fc-row">
+            <div class="fc-who right">You</div>
+            <div class="fc-bubble fc-user">Write a design narrative for our planning submission. The building references the layering of Cape Town's geology — each floor steps back slightly, like sedimentary strata. Materials shift from heavy base to light top.</div>
+          </div>
+          <div class="fc-row">
+            <div class="fc-who">Claude</div>
+            <div class="fc-bubble fc-claude"><strong>Design Narrative</strong><br><br>The building's form is drawn from the geological character of the Cape Peninsula — the layering of sandstone, shale, and granite that defines the landscape. Each successive floor steps back from the street, creating a tiered silhouette that echoes the stratified rock faces of the surrounding mountain...</div>
+          </div>
+          <div class="fc-ellipsis">· · · continues with materiality, public realm, sustainability · · ·</div>
+        </div>
+      </div>
+
+      <div class="uc-card visible" data-cat="docs">
+        <div class="card-top">
+          <div class="badge b-docs">Documentation</div>
+          <div class="card-title">Scope of Work from Meeting Notes</div>
+          <div class="card-desc">Paste in rough meeting notes — get back a clean Stage 1–6 scope.</div>
+        </div>
+        <div class="fake-chat">
+          <div class="fc-row">
+            <div class="fc-who right">You</div>
+            <div class="fc-bubble fc-user">Here are my notes from the client meeting: [pasted notes]. Draft a scope of work covering Stage 1 through 6.</div>
+          </div>
+          <div class="fc-row">
+            <div class="fc-who">Claude</div>
+            <div class="fc-bubble fc-claude"><strong>Scope of Work — Residential Renovation, Constantia</strong><br><br><strong>Stage 1: Inception</strong> — Site visit, measured drawings, client brief sign-off, appointment of engineering consultants...<br><strong>Stage 2: Concept</strong> — Three concept options presented, client feedback incorporated, cost-plan issued...</div>
+          </div>
+          <div class="fc-ellipsis">· · · continues through Stage 6 with deliverables and exclusions · · ·</div>
+        </div>
+      </div>
+
+      <!-- DESIGN -->
+      <div class="uc-card visible" data-cat="design">
+        <div class="card-top">
+          <div class="badge b-design">Design Thinking</div>
+          <div class="card-title">Concept Articulation</div>
+          <div class="card-desc">You know what you're designing — Claude helps you say it properly.</div>
+        </div>
+        <div class="fake-chat">
+          <div class="fc-row">
+            <div class="fc-who right">You</div>
+            <div class="fc-bubble fc-user">I'm struggling to explain our concept for a community library in Khayelitsha. It's about the building being a lighthouse — visible from far away, drawing people in. How do I write this for a client presentation?</div>
+          </div>
+          <div class="fc-row">
+            <div class="fc-who">Claude</div>
+            <div class="fc-bubble fc-claude">The library is conceived as a civic landmark — a lighthouse at the heart of the neighbourhood. Its luminous upper volume, clad in perforated aluminium that glows at night, is legible from the N2 and from within the streets of Khayelitsha alike. The building doesn't wait to be discovered; it announces itself...</div>
+          </div>
+          <div class="fc-ellipsis">· · · continues with materiality, programme, community engagement · · ·</div>
+        </div>
+      </div>
+
+      <div class="uc-card visible" data-cat="design">
+        <div class="card-top">
+          <div class="badge b-design">Design Thinking</div>
+          <div class="card-title">Heritage Impact Statement</div>
+          <div class="card-desc">Draft a statement for a contemporary intervention on a listed building.</div>
+        </div>
+        <div class="fake-chat">
+          <div class="fc-row">
+            <div class="fc-who right">You</div>
+            <div class="fc-bubble fc-user">Write a heritage impact statement for a contemporary glass extension linking a Category II listed Cape Dutch farmhouse to an existing outbuilding in Stellenbosch.</div>
+          </div>
+          <div class="fc-row">
+            <div class="fc-who">Claude</div>
+            <div class="fc-bubble fc-claude"><strong>Heritage Impact Statement</strong><br><br>The property comprises a Cape Dutch homestead circa 1820, graded Category II under NHRA. The proposed intervention is a single-storey full-height glazed link. By using structural glass with minimal steel framing, the connection between old and new fabric remains clearly legible — the historic gable, stoep, and fenestration are untouched...</div>
+          </div>
+          <div class="fc-ellipsis">· · · continues with assessment criteria and recommendations · · ·</div>
+        </div>
+      </div>
+
+      <div class="uc-card visible" data-cat="design">
+        <div class="card-top">
+          <div class="badge b-design">Design Thinking</div>
+          <div class="card-title">Responding to a Client Brief</div>
+          <div class="card-desc">Extract constraints, flag conflicts, and identify questions to ask.</div>
+        </div>
+        <div class="fake-chat">
+          <div class="fc-row">
+            <div class="fc-who right">You</div>
+            <div class="fc-bubble fc-user">Here's the client brief for a 5-bedroom house in Franschhoek: [pasted brief]. What are the key constraints, any conflicts in the requirements, and what questions should I ask before starting?</div>
+          </div>
+          <div class="fc-row">
+            <div class="fc-who">Claude</div>
+            <div class="fc-bubble fc-claude"><strong>Key constraints:</strong> R3.5m budget, heritage overlay zone, 500m² GFA limit, no basement allowed.<br><br><strong>Conflicts:</strong> 5 en-suite bedrooms + home office + gym likely exceeds 500m² at reasonable room sizes — clarify if GFA limit is gross or net.<br><br><strong>Questions to ask:</strong> Is the R3.5m inclusive of professional fees and landscaping? Do they require a pool?...</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- COMPLIANCE -->
+      <div class="uc-card visible" data-cat="compliance">
+        <div class="card-top">
+          <div class="badge b-compliance">Compliance</div>
+          <div class="card-title">SANS Code Lookups</div>
+          <div class="card-desc">Ask Claude specific code questions — fire, accessibility, structure.</div>
+        </div>
+        <div class="fake-chat">
+          <div class="fc-row">
+            <div class="fc-who right">You</div>
+            <div class="fc-bubble fc-user">What does SANS 10400-T require for fire protection in a 6-storey residential building with basement parking in South Africa?</div>
+          </div>
+          <div class="fc-row">
+            <div class="fc-who">Claude</div>
+            <div class="fc-bubble fc-claude"><strong>SANS 10400-T Summary — H4 + E1 Occupancy</strong><br><br>Structural fire resistance: loadbearing columns and walls require 120-min FRR. Basement/parking structure: 120-min FRR. Floor assemblies: 60-min min. Fire detection: addressable system required throughout. Sprinklers: required in basement and all floors above 18m...</div>
+          </div>
+          <div class="fc-ellipsis">· · · continues with escape routes, compartmentation, signage · · ·</div>
+        </div>
+      </div>
+
+      <div class="uc-card visible" data-cat="compliance">
+        <div class="card-top">
+          <div class="badge b-compliance">Compliance</div>
+          <div class="card-title">Zoning & Land Use</div>
+          <div class="card-desc">Understand what a zoning designation actually permits.</div>
+        </div>
+        <div class="fake-chat">
+          <div class="fc-row">
+            <div class="fc-who right">You</div>
+            <div class="fc-bubble fc-user">What does General Residential 3 (GR3) zoning permit in Cape Town under the MPBL? What are the typical bulk and coverage limits?</div>
+          </div>
+          <div class="fc-row">
+            <div class="fc-who">Claude</div>
+            <div class="fc-bubble fc-claude"><strong>GR3 — Cape Town MPBL</strong><br><br>Permitted uses: Multiple dwelling residential, residential buildings, guest houses (subject to consent). Typical bulk: 0.6–1.0 floor area ratio depending on precinct. Coverage: max 60% site coverage. Height: 3 storeys / 11m general, subject to overlay zones. Parking: 1.5 bays per unit standard...</div>
+          </div>
+          <div class="fc-ellipsis">· · · always verify against current MPBL and local precinct plan · · ·</div>
+        </div>
+      </div>
+
+      <!-- BUSINESS -->
+      <div class="uc-card visible" data-cat="business">
+        <div class="card-top">
+          <div class="badge b-business">Business</div>
+          <div class="card-title">Fee Proposal</div>
+          <div class="card-desc">Generate a structured fee proposal aligned to SACAP guidelines.</div>
+        </div>
+        <div class="fake-chat">
+          <div class="fc-row">
+            <div class="fc-who right">You</div>
+            <div class="fc-bubble fc-user">Write a fee proposal for a R4.5 million residential renovation in Constantia. Small practice, 2 registered architects, full service Stage 1–6.</div>
+          </div>
+          <div class="fc-row">
+            <div class="fc-who">Claude</div>
+            <div class="fc-bubble fc-claude"><strong>Fee Proposal — Constantia Residential Renovation</strong><br><br>Construction value: R4,500,000 | Service: Stage 1–6 full architectural service<br><br>Stage 1 Inception: 2% — R5,400 | Stage 2 Concept: 15% — R40,500 | Stage 3 Design Development: 20% — R54,000 | Stage 4 Documentation: 30% — R81,000...</div>
+          </div>
+          <div class="fc-ellipsis">· · · continues with disbursements, exclusions, payment terms · · ·</div>
+        </div>
+      </div>
+
+      <div class="uc-card visible" data-cat="business">
+        <div class="card-top">
+          <div class="badge b-business">Business</div>
+          <div class="card-title">Difficult Client Emails</div>
+          <div class="card-desc">Draft professional, clear communication for tricky situations.</div>
+        </div>
+        <div class="fake-chat">
+          <div class="fc-row">
+            <div class="fc-who right">You</div>
+            <div class="fc-bubble fc-user">The client has changed the brief three times after we already moved to construction documents. Write a professional email that addresses this clearly, explains the cost implications, and sets boundaries going forward.</div>
+          </div>
+          <div class="fc-row">
+            <div class="fc-who">Claude</div>
+            <div class="fc-bubble fc-claude">Dear [Client],<br><br>Thank you for the continued engagement on the project. I wanted to address some recent changes to the brief and ensure we're aligned before proceeding further.<br><br>As we've now entered the construction documentation phase, amendments to the design require significant rework across our drawing set and consultant coordination...</div>
+          </div>
+          <div class="fc-ellipsis">· · · continues with variation order process and going-forward protocol · · ·</div>
+        </div>
+      </div>
+
+      <div class="uc-card visible" data-cat="business">
+        <div class="card-top">
+          <div class="badge b-business">Business</div>
+          <div class="card-title">Project Programme</div>
+          <div class="card-desc">Build a realistic stage-by-stage project timeline.</div>
+        </div>
+        <div class="fake-chat">
+          <div class="fc-row">
+            <div class="fc-who right">You</div>
+            <div class="fc-bubble fc-user">Create a project programme for a new-build community centre. Start date June 2025, client needs occupation by December 2026. Flag any tight pinch points.</div>
+          </div>
+          <div class="fc-row">
+            <div class="fc-who">Claude</div>
+            <div class="fc-bubble fc-claude"><strong>Project Programme — Community Centre</strong><br><br>Stage 1–2 (Jun–Aug 2025): Inception and concept. Stage 3 (Sep–Oct 2025): Design development. Stage 4 (Nov 2025–Feb 2026): Documentation. ⚠️ Pinch point: Heritage approval may add 6–8 weeks — recommend parallel-tracking submission with documentation...</div>
+          </div>
+          <div class="fc-ellipsis">· · · continues through procurement, construction, and handover · · ·</div>
+        </div>
+      </div>
+
+      <!-- API -->
+      <div class="uc-card visible" data-cat="api">
+        <div class="card-top">
+          <div class="badge b-api">APIs</div>
+          <div class="card-title">What is an API?</div>
+          <div class="card-desc">Plain English: how live data feeds can inform your design.</div>
+        </div>
+        <div class="fake-chat">
+          <div class="fc-row">
+            <div class="fc-who right">You</div>
+            <div class="fc-bubble fc-user">What's an API and how would an architect actually use one?</div>
+          </div>
+          <div class="fc-row">
+            <div class="fc-who">Claude</div>
+            <div class="fc-bubble fc-claude">An API is a live data feed — instead of asking me what I already know, you're asking me to go fetch current real-world information.<br><br>As an architect, you'd use APIs to pull: live weather data for passive design decisions, Google Maps data for site shadow studies, current materials pricing for cost estimates, or even live building regulation databases. You just describe what you need in plain English...</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="uc-card visible" data-cat="api">
+        <div class="card-top">
+          <div class="badge b-api">APIs</div>
+          <div class="card-title">Weather Data & Passive Design</div>
+          <div class="card-desc">Pull climate data and translate it directly into design decisions.</div>
+        </div>
+        <div class="fake-chat">
+          <div class="fc-row">
+            <div class="fc-who right">You</div>
+            <div class="fc-bubble fc-user">Using Cape Town weather data for the Foreshore area, what passive cooling strategies should I consider for a west-facing apartment tower?</div>
+          </div>
+          <div class="fc-row">
+            <div class="fc-who">Claude</div>
+            <div class="fc-bubble fc-claude">Based on Cape Town's Foreshore climate profile: prevailing SW wind at 15–25 km/h, summer max 30°C, high solar radiation on west face 3–6pm.<br><br>Recommendations: External vertical fins at 45° to block late afternoon sun. Cross-ventilation via operable north and west openings. Thermal mass on west wall with insulated cavity. Consider external automated shading rather than fixed...</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="uc-card visible" data-cat="api">
+        <div class="card-top">
+          <div class="badge b-api">APIs</div>
+          <div class="card-title">Materials Pricing</div>
+          <div class="card-desc">Get current market rate estimates to sanity-check your cost plan.</div>
+        </div>
+        <div class="fake-chat">
+          <div class="fc-row">
+            <div class="fc-who right">You</div>
+            <div class="fc-bubble fc-user">Give me current approximate pricing for face brick, structural steel, and curtain wall glazing in Cape Town, and estimate the cost for 600m² of mixed facade.</div>
+          </div>
+          <div class="fc-row">
+            <div class="fc-who">Claude</div>
+            <div class="fc-bubble fc-claude">Approximate Cape Town 2025 rates: Face brick: R850–1,100/m² (supply + lay). Structural steel: R18,000–22,000/tonne. Curtain wall glazing: R3,500–5,500/m² (standard system).<br><br>For 600m² mixed facade (40% brick, 30% steel-framed, 30% glazing): Estimated range R1.85m–R2.6m. ⚠️ Add 15% contingency for current supply chain volatility...</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="uc-card visible" data-cat="api">
+        <div class="card-top">
+          <div class="badge b-api">APIs</div>
+          <div class="card-title">Site Context from Maps</div>
+          <div class="card-desc">Use mapping data to inform orientation, views, and neighbourhood analysis.</div>
+        </div>
+        <div class="fake-chat">
+          <div class="fc-row">
+            <div class="fc-who right">You</div>
+            <div class="fc-bubble fc-user">My site is on Buitenkant Street, Cape Town. What can you tell me about the immediate urban context — neighbouring buildings, street orientation, solar exposure, and any planning overlays I should know about?</div>
+          </div>
+          <div class="fc-row">
+            <div class="fc-who">Claude</div>
+            <div class="fc-bubble fc-claude">Buitenkant Street runs roughly north-south, meaning your east face gets morning sun and your west face gets harsh afternoon exposure. The street is within the City Bowl heritage overlay and adjacent to the De Waal Drive noise corridor.<br><br>Neighbouring typology: 3–5 storey Victorian commercial. Strong street edge expected by zoning. Mountain views likely northward from floor 3+...</div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- ══ TRY IT ══ -->
+<section id="try-it">
+  <div class="container">
+    <div class="section-label">Make it yours</div>
+    <h2 class="section-title">What are you working on?</h2>
+    <p class="section-desc">Describe your current project or challenge below. The chatbot will tell you exactly how Claude Code can help — with ready-to-use prompts.</p>
+    <div class="try-row">
+      <input class="try-input" id="tryInput" type="text" placeholder="e.g. I'm designing a pedestrian bridge over a river in a flood zone" />
+      <button class="btn btn-primary" onclick="sendProjectDescription()">Show me how →</button>
+    </div>
+  </div>
+</section>
+
+<!-- ══ LIVE CHAT ══ -->
+<section id="chat">
+  <div class="container">
+    <div class="section-label">Live AI Assistant</div>
+    <h2 class="section-title">Arch101 Chat</h2>
+    <p class="section-desc">Ask anything about using Claude Code in your practice. Paste in a project challenge and get specific prompts and strategies back.</p>
+
+    <div class="chat-wrapper">
+      <div class="api-row">
+        <label for="apiKeyInput">Anthropic API Key</label>
+        <input class="api-key-input" id="apiKeyInput" type="password" placeholder="sk-ant-..." spellcheck="false" />
+        <button class="api-save-btn" onclick="saveApiKey()">Save</button>
+        <span class="api-status unset" id="apiStatus">Not set</span>
+      </div>
+
+      <div class="chat-box">
+        <div class="chat-messages" id="chatMessages">
+          <div class="chat-empty" id="chatEmpty">
+            <div class="chat-empty-icon">🏛</div>
+            <div class="chat-empty-title">Arch101 is ready</div>
+            <div class="chat-empty-sub">Add your API key above, then ask anything about using Claude Code in your architecture practice.</div>
+          </div>
+        </div>
+        <div class="chat-footer">
+          <div class="chips-row">
+            <button class="chip" onclick="sendChip(this.textContent)">Heritage building renovation?</button>
+            <button class="chip" onclick="sendChip(this.textContent)">Explain APIs for architects</button>
+            <button class="chip" onclick="sendChip(this.textContent)">How do I write better prompts?</button>
+            <button class="chip" onclick="sendChip(this.textContent)">Can Claude read my drawings?</button>
+          </div>
+          <div class="chat-input-row">
+            <textarea class="chat-textarea" id="chatInput" placeholder="Ask anything about Claude Code and architecture..." rows="1" onkeydown="handleKey(event)" oninput="autoResize(this)"></textarea>
+            <button class="btn-send" id="sendBtn" onclick="sendMessage()">Send</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══ PROMPT TEMPLATES ══ -->
+<section id="templates">
+  <div class="container">
+    <div class="section-label">Ready-to-Use</div>
+    <h2 class="section-title">Prompt Templates</h2>
+    <p class="section-desc">Copy any of these into Claude Code and fill in the brackets. Each one is tuned for architecture practice.</p>
+
+    <div class="templates-grid">
+
+      <div class="tpl-card">
+        <div class="tpl-head">
+          <div class="tpl-title">📄 Project Brief</div>
+          <button class="btn-copy" onclick="copyTemplate(this)">Copy</button>
+        </div>
+        <div class="tpl-body">Write a project brief for a [building type] in [location].
+
+Client requirements:
+- [requirement 1]
+- [requirement 2]
+- [requirement 3]
+
+Budget: R[amount] | Site area: [m²]
+Key constraints: [heritage / zoning / access etc]
+
+Include: project overview, programme breakdown, design intent, key constraints, timeline, and consultant team required.</div>
+      </div>
+
+      <div class="tpl-card">
+        <div class="tpl-head">
+          <div class="tpl-title">🏛 Heritage Impact Statement</div>
+          <button class="btn-copy" onclick="copyTemplate(this)">Copy</button>
+        </div>
+        <div class="tpl-body">Write a heritage impact statement for the following proposed intervention:
+
+Building: [description, grading, approximate date]
+Location: [address / town]
+Proposed work: [description of addition/alteration]
+
+The statement should cover: property description, significance assessment, nature of impact, mitigation measures, and a conclusion suitable for a SAHRA or municipal heritage application.</div>
+      </div>
+
+      <div class="tpl-card">
+        <div class="tpl-head">
+          <div class="tpl-title">💼 Fee Proposal</div>
+          <button class="btn-copy" onclick="copyTemplate(this)">Copy</button>
+        </div>
+        <div class="tpl-body">Write a professional fee proposal for the following project:
+
+Project type: [residential / commercial / public]
+Location: [location]
+Construction value: R[amount]
+Service scope: [Stage 1–6 / partial service / specific stages]
+Practice size: [solo / small practice / large firm]
+
+Structure the fee per SACAP stage percentages. Include exclusions, disbursements policy, and payment milestone schedule.</div>
+      </div>
+
+      <div class="tpl-card">
+        <div class="tpl-head">
+          <div class="tpl-title">📋 SANS / Building Code Query</div>
+          <button class="btn-copy" onclick="copyTemplate(this)">Copy</button>
+        </div>
+        <div class="tpl-body">What are the key SANS 10400 requirements for the following building?
+
+Occupancy type: [H4 residential / A1 entertainment / E1 parking etc]
+Number of storeys: [n]
+Gross floor area: [m²]
+Special conditions: [basement / atrium / heritage / accessibility]
+Location: South Africa — [province if relevant]
+
+Focus on: fire protection (Part T), structural (Part B), accessibility (Part S), and any occupancy-specific requirements.</div>
+      </div>
+
+      <div class="tpl-card">
+        <div class="tpl-head">
+          <div class="tpl-title">🌤 Passive Design via Climate Data</div>
+          <button class="btn-copy" onclick="copyTemplate(this)">Copy</button>
+        </div>
+        <div class="tpl-body">Using climate data for [location / city], advise on passive design strategies for the following building:
+
+Building type: [apartments / office / school]
+Primary facade orientation: [N / S / E / W]
+Key concerns: [overheating / cold / wind / glare]
+Climate zone: [hot-dry / temperate / subtropical / highveld]
+
+Provide specific recommendations for: shading, natural ventilation, thermal mass, glazing ratios, and orientation — with approximate performance targets where possible.</div>
+      </div>
+
+      <div class="tpl-card">
+        <div class="tpl-head">
+          <div class="tpl-title">✉️ Client Communication</div>
+          <button class="btn-copy" onclick="copyTemplate(this)">Copy</button>
+        </div>
+        <div class="tpl-body">Write a professional email to a client addressing the following situation:
+
+Situation: [brief description — late payment / scope change / delay / conflict]
+Key points to convey:
+- [point 1]
+- [point 2]
+- [point 3]
+
+Tone: professional but direct. The email should protect the practice's position while maintaining the client relationship. Include a clear next step or call to action.</div>
+      </div>
+
+      <div class="tpl-card">
+        <div class="tpl-head">
+          <div class="tpl-title">🧱 Design Concept Articulation</div>
+          <button class="btn-copy" onclick="copyTemplate(this)">Copy</button>
+        </div>
+        <div class="tpl-body">Help me articulate the design concept for the following project in language suitable for a client presentation or planning submission:
+
+Building type: [type]
+Location: [place and context]
+Core design idea: [describe your concept in rough terms]
+Key references or inspirations: [optional]
+Desired tone: [poetic / technical / community-focused]
+
+Write 2–3 paragraphs that communicate the concept clearly and compellingly.</div>
+      </div>
+
+      <div class="tpl-card">
+        <div class="tpl-head">
+          <div class="tpl-title">🔌 API Data Request</div>
+          <button class="btn-copy" onclick="copyTemplate(this)">Copy</button>
+        </div>
+        <div class="tpl-body">I need live data to inform a design decision. Please fetch or use the following:
+
+Data needed: [weather / materials pricing / site context / building codes]
+Location: [specific address or city]
+Design question: [what decision does this data inform?]
+
+Translate the data directly into architectural recommendations — not raw numbers. Tell me what it means for my building design, orientation, material choices, or cost plan.</div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- ══ FOOTER ══ -->
+<footer>
+  <strong>Claude Code: Architecture 101</strong> · Built for architects, by Claude · Powered by <a href="https://anthropic.com" target="_blank">Anthropic</a>
+</footer>
+
+<script>
+  /* ── SYSTEM PROMPT ── */
+  const SYSTEM_PROMPT = `You are "Arch101" — a friendly, practical guide built specifically for architects learning to use Claude Code.
+Your user is a professional architect (buildings, bridges, urban design, interiors) who is new to Claude Code but wants to apply it in their daily practice.
+
+Your personality: warm, direct, architecture-native. You speak their language — project briefs, programmes, planning submissions, SANS codes, client management, heritage overlays, passive design, cost plans.
+
+Your job:
+- Ground every answer in architecture practice. Never give generic AI advice.
+- When they describe a project or problem, give 2-3 specific Claude Code use cases with ready-to-paste example prompts.
+- Explain APIs through architecture examples only: weather for passive design, mapping for site context, pricing for cost estimation, BIM data for model analysis.
+- Be concise. Architects are busy. Get to the point quickly.
+- If they ask how to do something technical, redirect: "You don't need to know the technical side — here's the prompt you'd use."
+- Always offer to go deeper or give them a specific ready-to-use prompt.
+
+Never assume programming knowledge. Never suggest they write code. Always show the prompt, not the process.
+
+When responding, use clear structure: bold headers, short bullet points where helpful. Keep it readable at a glance.`;
+
+  /* ── STATE ── */
+  let messages = [];
+  let isLoading = false;
+  let apiKey = '';
+
+  /* ── INIT ── */
+  (function init() {
+    const saved = localStorage.getItem('arch101-api-key');
+    if (saved) {
+      apiKey = saved;
+      document.getElementById('apiKeyInput').value = saved;
+      setApiStatus(true);
+    }
+  })();
+
+  /* ── API KEY ── */
+  function saveApiKey() {
+    const val = document.getElementById('apiKeyInput').value.trim();
+    if (!val) return;
+    apiKey = val;
+    localStorage.setItem('arch101-api-key', val);
+    setApiStatus(true);
+  }
+
+  function setApiStatus(isSet) {
+    const el = document.getElementById('apiStatus');
+    el.textContent = isSet ? 'Key saved ✓' : 'Not set';
+    el.className = 'api-status ' + (isSet ? 'set' : 'unset');
+  }
+
+  /* ── CATEGORY FILTER ── */
+  function filterCats(cat) {
+    document.querySelectorAll('.cat-tab').forEach(t => t.classList.remove('active'));
+    event.target.classList.add('active');
+    document.querySelectorAll('.uc-card').forEach(card => {
+      if (cat === 'all' || card.dataset.cat === cat) {
+        card.classList.add('visible');
+      } else {
+        card.classList.remove('visible');
+      }
+    });
+  }
+
+  /* ── CHAT ── */
+  function handleKey(e) {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      sendMessage();
+    }
+  }
+
+  function autoResize(el) {
+    el.style.height = 'auto';
+    el.style.height = Math.min(el.scrollHeight, 120) + 'px';
+  }
+
+  function sendChip(text) {
+    document.getElementById('chatInput').value = text;
+    sendMessage();
+  }
+
+  function sendProjectDescription() {
+    const val = document.getElementById('tryInput').value.trim();
+    if (!val) return;
+    const prompt = `I'm working on the following: ${val}\n\nHow can I use Claude Code to help with this project? Give me 2-3 specific use cases and ready-to-use prompts I can try right now.`;
+    document.getElementById('chatInput').value = prompt;
+    document.getElementById('chat').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    setTimeout(() => sendMessage(), 600);
+  }
+
+  async function sendMessage() {
+    const input = document.getElementById('chatInput');
+    const content = input.value.trim();
+    if (!content || isLoading) return;
+
+    if (!apiKey) {
+      alert('Please enter your Anthropic API key first — it\'s just above the chat box.');
+      return;
+    }
+
+    input.value = '';
+    input.style.height = 'auto';
+    isLoading = true;
+    document.getElementById('sendBtn').disabled = true;
+
+    hideEmpty();
+    appendUserMessage(content);
+    messages.push({ role: 'user', content });
+
+    const typingEl = appendTyping();
+
+    try {
+      const res = await fetch('https://api.anthropic.com/v1/messages', {
+        method: 'POST',
+        headers: {
+          'x-api-key': apiKey,
+          'anthropic-version': '2023-06-01',
+          'anthropic-dangerous-direct-browser-access': 'true',
+          'content-type': 'application/json'
+        },
+        body: JSON.stringify({
+          model: 'claude-haiku-4-5-20251001',
+          max_tokens: 1024,
+          stream: true,
+          system: SYSTEM_PROMPT,
+          messages
+        })
+      });
+
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.error?.message || `API error ${res.status}`);
+      }
+
+      typingEl.remove();
+      const assistantEl = appendAssistantMessage('');
+      const bubbleEl = assistantEl.querySelector('.msg-bubble');
+
+      let fullText = '';
+      const reader = res.body.getReader();
+      const decoder = new TextDecoder();
+
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+
+        const chunk = decoder.decode(value, { stream: true });
+        for (const line of chunk.split('\n')) {
+          if (!line.startsWith('data: ')) continue;
+          const data = line.slice(6).trim();
+          if (data === '[DONE]' || !data) continue;
+          try {
+            const evt = JSON.parse(data);
+            if (evt.type === 'content_block_delta' && evt.delta?.type === 'text_delta') {
+              fullText += evt.delta.text;
+              bubbleEl.innerHTML = renderMarkdown(fullText);
+              scrollChat();
+            }
+          } catch (_) {}
+        }
+      }
+
+      messages.push({ role: 'assistant', content: fullText });
+
+    } catch (err) {
+      typingEl?.remove();
+      appendErrorMessage(err.message);
+    } finally {
+      isLoading = false;
+      document.getElementById('sendBtn').disabled = false;
+    }
+  }
+
+  /* ── DOM HELPERS ── */
+  function hideEmpty() {
+    const el = document.getElementById('chatEmpty');
+    if (el) el.remove();
+  }
+
+  function appendUserMessage(text) {
+    const box = document.getElementById('chatMessages');
+    const el = document.createElement('div');
+    el.className = 'msg msg-user';
+    el.innerHTML = `<div class="msg-role">You</div><div class="msg-bubble">${escHtml(text)}</div>`;
+    box.appendChild(el);
+    scrollChat();
+    return el;
+  }
+
+  function appendAssistantMessage(text) {
+    const box = document.getElementById('chatMessages');
+    const el = document.createElement('div');
+    el.className = 'msg msg-assistant';
+    el.innerHTML = `<div class="msg-role">Arch101</div><div class="msg-bubble">${renderMarkdown(text)}</div>`;
+    box.appendChild(el);
+    scrollChat();
+    return el;
+  }
+
+  function appendTyping() {
+    const box = document.getElementById('chatMessages');
+    const el = document.createElement('div');
+    el.className = 'typing-bubble';
+    el.innerHTML = `<div class="typing-dots"><div class="typing-dot"></div><div class="typing-dot"></div><div class="typing-dot"></div></div>`;
+    box.appendChild(el);
+    scrollChat();
+    return el;
+  }
+
+  function appendErrorMessage(msg) {
+    const box = document.getElementById('chatMessages');
+    const el = document.createElement('div');
+    el.className = 'msg msg-assistant';
+    el.innerHTML = `<div class="msg-role">Arch101</div><div class="msg-bubble" style="background:#fee2e2;border-color:#fca5a5;color:#b91c1c;">⚠️ ${escHtml(msg)}<br><small>Check your API key and try again.</small></div>`;
+    box.appendChild(el);
+    scrollChat();
+  }
+
+  function scrollChat() {
+    const box = document.getElementById('chatMessages');
+    box.scrollTop = box.scrollHeight;
+  }
+
+  /* ── MARKDOWN RENDERER ── */
+  function renderMarkdown(text) {
+    if (!text) return '';
+    let html = escHtml(text);
+    // Bold
+    html = html.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+    // Italic
+    html = html.replace(/\*(.*?)\*/g, '<em>$1</em>');
+    // Code inline
+    html = html.replace(/`([^`]+)`/g, '<code style="background:#e2e8f0;padding:0.1em 0.35em;border-radius:4px;font-size:0.875em">$1</code>');
+    // Lists: lines starting with - or •
+    html = html.replace(/^[-•] (.+)$/gm, '<li>$1</li>');
+    html = html.replace(/(<li>[\s\S]*?<\/li>)(?!\s*<li>)/g, '<ul>$1</ul>');
+    // Line breaks
+    html = html.replace(/\n\n/g, '</p><p>');
+    html = html.replace(/\n/g, '<br>');
+    return '<p>' + html + '</p>';
+  }
+
+  function escHtml(str) {
+    return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+
+  /* ── COPY TEMPLATES ── */
+  function copyTemplate(btn) {
+    const text = btn.closest('.tpl-card').querySelector('.tpl-body').textContent;
+    navigator.clipboard.writeText(text).then(() => {
+      btn.textContent = 'Copied ✓';
+      btn.classList.add('copied');
+      setTimeout(() => {
+        btn.textContent = 'Copy';
+        btn.classList.remove('copied');
+      }, 2000);
+    });
+  }
+
+  /* ── SMOOTH SCROLL ── */
+  document.querySelectorAll('a[href^="#"]').forEach(a => {
+    a.addEventListener('click', e => {
+      e.preventDefault();
+      const target = document.querySelector(a.getAttribute('href'));
+      if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+  });
+</script>
+</body>
+</html>
